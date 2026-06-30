@@ -93,6 +93,8 @@ describe("VaultV2", () => {
     expect(vault.liquidityData).toBe(EMPTY_HEX);
     expect(vault.performanceFeeRecipient).toBe(RECIPIENT);
     expect(vault.managementFeeRecipient).toBe(RECIPIENT);
+    expect(vault.performanceFeeRecipientCanReceiveShares).toBe(true);
+    expect(vault.managementFeeRecipientCanReceiveShares).toBe(true);
   });
 
   test("toAssets and toShares use pre-accrual totals", () => {
@@ -286,6 +288,35 @@ describe("AccrualVaultV2.accrueInterest", () => {
 
     expect(result.vault._totalAssets).toBe(1_200n);
     expect(result.performanceFeeShares).toBe(0n);
+    expect(result.managementFeeShares).toBe(0n);
+    expect(result.vault.totalSupply).toBe(1_000n);
+  });
+
+  test("skips performance fees when the recipient cannot receive shares", () => {
+    const vault = accrualVaultV2(accrualAdapter({ realAssets: () => 1_100n }), {
+      maxRate: MathLib.WAD,
+      managementFee: 0n,
+      performanceFeeRecipientCanReceiveShares: false,
+    });
+
+    const result = vault.accrueInterest(101n);
+
+    expect(result.vault._totalAssets).toBe(1_200n);
+    expect(result.performanceFeeShares).toBe(0n);
+    expect(result.vault.totalSupply).toBe(1_000n);
+  });
+
+  test("skips management fees when the recipient cannot receive shares", () => {
+    const vault = accrualVaultV2(accrualAdapter({ realAssets: () => 1_100n }), {
+      maxRate: MathLib.WAD,
+      performanceFee: 0n,
+      managementFee: 10_000_000_000_000_000n,
+      managementFeeRecipientCanReceiveShares: false,
+    });
+
+    const result = vault.accrueInterest(101n);
+
+    expect(result.vault._totalAssets).toBe(1_200n);
     expect(result.managementFeeShares).toBe(0n);
     expect(result.vault.totalSupply).toBe(1_000n);
   });
