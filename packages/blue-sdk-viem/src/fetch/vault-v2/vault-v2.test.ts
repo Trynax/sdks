@@ -142,6 +142,8 @@ const vaultV2Result = {
   managementFee: 6n,
   performanceFeeRecipient: RECIPIENT,
   managementFeeRecipient: RECIPIENT,
+  performanceFeeRecipientCanReceiveShares: false,
+  managementFeeRecipientCanReceiveShares: false,
 } as const;
 
 const marketQueryResult = {
@@ -220,6 +222,12 @@ function mockVaultV2BaseReads(handle: ReturnType<typeof createMockClient>) {
     functionName: "adapters",
     result: ADAPTER_2,
   });
+  mockRead(handle, {
+    address: VAULT,
+    abi: vaultV2Abi,
+    functionName: "canReceiveShares",
+    result: false,
+  });
 }
 
 function mockVaultV2AllocationReads(
@@ -288,6 +296,8 @@ describe("fetchVaultV2", () => {
     expect(vault.asset).toBe(ASSET);
     expect(vault.adapters).toEqual([ADAPTER_2]);
     expect(vault.liquidityAllocations?.[0]?.allocation).toBe(100n);
+    expect(vault.performanceFeeRecipientCanReceiveShares).toBe(false);
+    expect(vault.managementFeeRecipientCanReceiveShares).toBe(false);
   });
 
   test("omits deployless liquidity allocations for unknown liquidity adapters", async () => {
@@ -302,6 +312,8 @@ describe("fetchVaultV2", () => {
     });
 
     expect(vault.liquidityAllocations).toBeUndefined();
+    expect(vault.performanceFeeRecipientCanReceiveShares).toBe(false);
+    expect(vault.managementFeeRecipientCanReceiveShares).toBe(false);
   });
 
   test("throws UnknownFactory when the chain has no Vault V2 factory", async () => {
@@ -364,6 +376,8 @@ describe("fetchVaultV2", () => {
     });
 
     expect(vault.liquidityAllocations).toBeUndefined();
+    expect(vault.performanceFeeRecipientCanReceiveShares).toBe(false);
+    expect(vault.managementFeeRecipientCanReceiveShares).toBe(false);
   });
 
   test("passes zero for missing deployless adapter factories", async () => {

@@ -8,9 +8,10 @@ import {
   fetchVaultV2,
 } from "../src/fetch/vault-v2/VaultV2.js";
 import { vaultV2Abi } from "../src/index.js";
-import { vaultV2Test } from "./setup.js";
+import { vaultV2FeeGateTest, vaultV2Test } from "./setup.js";
 
 const vaultV2Address = "0xfDE48B9B8568189f629Bc5209bf5FA826336557a";
+const feeGatedVaultV2Address = "0xFB154c729A16802c4ad1E8f7FF539a8b9f49c960";
 
 describe("AccrualVaultV2", () => {
   vaultV2Test("should accrue interest", async ({ client }) => {
@@ -101,6 +102,18 @@ describe("AccrualVaultV2", () => {
   });
 
   describe("should fetch vault V2", () => {
+    vaultV2FeeGateTest("with fee recipient eligibility", async ({ client }) => {
+      for (const deployless of [true, false] as const) {
+        const vault = await fetchVaultV2(feeGatedVaultV2Address, client, {
+          deployless,
+        });
+
+        expect(vault.performanceFee).toBe(0n);
+        expect(vault.performanceFeeRecipientCanReceiveShares).toBe(false);
+        expect(vault.managementFeeRecipientCanReceiveShares).toBe(false);
+      }
+    });
+
     vaultV2Test("with deployless reads", async ({ client }) => {
       const expectedData = new VaultV2({
         adapters: ["0x2C32fF5E1d976015AdbeA8cC73c7Da3A6677C25F"],

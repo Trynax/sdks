@@ -36,9 +36,10 @@ import { fetchAccrualVaultV2Adapter } from "./VaultV2Adapter.js";
 /**
  * Fetches VaultV2 state and liquidity-cap data.
  *
- * Reads token metadata, vault accounting, fee configuration, adapter addresses, the configured
- * liquidity adapter, liquidity data, and cap allocations for supported liquidity adapters. Uses the
- * deployless `GetVaultV2` query by default and falls back to multicall when allowed.
+ * Reads token metadata, vault accounting, fee configuration and recipient eligibility, adapter
+ * addresses, the configured liquidity adapter, liquidity data, and cap allocations for supported
+ * liquidity adapters. Uses the deployless `GetVaultV2` query by default and falls back to multicall
+ * when allowed.
  *
  * `MorphoMarketV1Adapter` has zero support as a VaultV2 liquidity adapter. This fetcher only loads
  * liquidity allocations for `MorphoVaultV1Adapter` and `MorphoMarketV1AdapterV2`; when a vault
@@ -238,10 +239,26 @@ export async function fetchVaultV2(
   }
 
   const [
+    performanceFeeRecipientCanReceiveShares,
+    managementFeeRecipientCanReceiveShares,
     hasMorphoVaultV1LiquidityAdapter,
     hasMorphoMarketV1AdapterV2LiquidityAdapter,
     ...adapters
   ] = await Promise.all([
+    readContract(client, {
+      ...parameters,
+      address,
+      abi: vaultV2Abi,
+      functionName: "canReceiveShares",
+      args: [performanceFeeRecipient],
+    }),
+    readContract(client, {
+      ...parameters,
+      address,
+      abi: vaultV2Abi,
+      functionName: "canReceiveShares",
+      args: [managementFeeRecipient],
+    }),
     morphoVaultV1AdapterFactory != null && liquidityAdapter !== zeroAddress
       ? readContract(client, {
           address: morphoVaultV1AdapterFactory,
@@ -344,6 +361,8 @@ export async function fetchVaultV2(
     managementFee,
     performanceFeeRecipient,
     managementFeeRecipient,
+    performanceFeeRecipientCanReceiveShares,
+    managementFeeRecipientCanReceiveShares,
   });
 }
 

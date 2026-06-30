@@ -38,3 +38,9 @@ export const vaultV2Test = createViemTest(base, {
   forkBlockNumber: 41_290_768,
   stepsTracing: false,
 });
+
+export const vaultV2FeeGateTest = createViemTest(mainnet, {
+  forkUrl: process.env.MAINNET_RPC_URL,
+  forkBlockNumber: 25_425_051,
+  stepsTracing: false,
+});
